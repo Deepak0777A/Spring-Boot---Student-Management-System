@@ -1,0 +1,112 @@
+<!-- frontend/student.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Student Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="topbar">
+  <div>Student Dashboard</div>
+  <button onclick="logout()">Logout</button>
+</div>
+<div class="container">
+  <div class="card">
+    <h2>My Profile</h2>
+    <div id="profile"></div>
+    <h3>Update Profile</h3>
+    <input id="fullName" placeholder="Full Name"/>
+    <input id="department" placeholder="Department"/>
+    <input id="year" placeholder="Year" type="number"/>
+    <input id="phone" placeholder="Phone"/>
+    <input id="address" placeholder="Address"/>
+    <button onclick="updateProfile()">Save</button>
+  </div>
+
+  <div class="card">
+    <h2>My Courses</h2>
+    <ul id="courses"></ul>
+  </div>
+
+  <div class="card">
+    <h2>My Grades</h2>
+    <div id="grades"></div>
+  </div>
+
+  <div class="card">
+    <h2>Attendance %</h2>
+    <input id="month" placeholder="YYYY-MM (optional)"/>
+    <button onclick="loadAttendance()">Load</button>
+    <div id="attendance"></div>
+  </div>
+
+  <div class="card">
+    <h2>Change Password</h2>
+    <input id="oldPass" type="password" placeholder="Old Password"/>
+    <input id="newPass" type="password" placeholder="New Password (min 6)"/>
+    <button onclick="changePassword()">Change</button>
+    <div id="pwdMsg" class="msg"></div>
+  </div>
+</div>
+
+<script src="./api.js"></script>
+<script>
+ensureLoggedIn();
+
+async function init() {
+  const me = await apiGet('/api/auth/me');
+  const s = await apiGet('/api/student/me');
+  document.getElementById('profile').innerText = JSON.stringify(s, null, 2);
+
+  document.getElementById('fullName').value = s.fullName || '';
+  document.getElementById('department').value = s.department || '';
+  document.getElementById('year').value = s.year || '';
+  document.getElementById('phone').value = s.phone || '';
+  document.getElementById('address').value = s.address || '';
+
+  const courses = await apiGet('/api/student/courses');
+  document.getElementById('courses').innerHTML = courses.map(c => `<li>${c.code} - ${c.title}</li>`).join('');
+
+  const grades = await apiGet('/api/student/grades');
+  document.getElementById('grades').innerText = JSON.stringify(grades, null, 2);
+
+  await loadAttendance();
+}
+
+async function updateProfile() {
+  const payload = {
+    fullName: document.getElementById('fullName').value,
+    department: document.getElementById('department').value,
+    year: Number(document.getElementById('year').value),
+    phone: document.getElementById('phone').value,
+    address: document.getElementById('address').value
+  };
+  const s = await apiPut('/api/student/me', payload);
+  document.getElementById('profile').innerText = JSON.stringify(s, null, 2);
+}
+
+async function loadAttendance() {
+  const m = document.getElementById('month').value.trim();
+  const url = m ? `/api/student/attendance-percent?month=${m}` : '/api/student/attendance-percent';
+  const data = await apiGet(url);
+  document.getElementById('attendance').innerText = JSON.stringify(data, null, 2);
+}
+
+async function changePassword() {
+  try {
+    await apiPost('/api/auth/change-password', {
+      oldPassword: document.getElementById('oldPass').value,
+      newPassword: document.getElementById('newPass').value
+    });
+    document.getElementById('pwdMsg').innerText = 'Password changed';
+  } catch (e) {
+    document.getElementById('pwdMsg').innerText = 'Error: ' + e.message;
+  }
+}
+
+init();
+</script>
+</body>
+</html>

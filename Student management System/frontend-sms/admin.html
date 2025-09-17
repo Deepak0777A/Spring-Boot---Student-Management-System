@@ -1,0 +1,141 @@
+<!-- frontend/admin.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Admin Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="topbar">
+  <div>Admin Dashboard</div>
+  <button onclick="logout()">Logout</button>
+</div>
+<div class="container">
+  <div class="card">
+    <h2>Create Teacher</h2>
+    <input id="t_email" placeholder="Email"/>
+    <input id="t_pass" placeholder="Password" type="password"/>
+    <input id="t_name" placeholder="Full Name"/>
+    <input id="t_dept" placeholder="Department"/>
+    <input id="t_title" placeholder="Title"/>
+    <button onclick="createTeacher()">Create</button>
+  </div>
+
+  <div class="card">
+    <h2>Create Student</h2>
+    <input id="s_email" placeholder="Email"/>
+    <input id="s_pass" placeholder="Password" type="password"/>
+    <input id="s_name" placeholder="Full Name"/>
+    <input id="s_roll" placeholder="Roll Number"/>
+    <input id="s_dept" placeholder="Department"/>
+    <input id="s_year" placeholder="Year" type="number"/>
+    <button onclick="createStudent()">Create</button>
+  </div>
+
+  <div class="card">
+    <h2>Course CRUD</h2>
+    <input id="c_code" placeholder="Code"/>
+    <input id="c_title" placeholder="Title"/>
+    <input id="c_credits" type="number" placeholder="Credits"/>
+    <textarea id="c_desc" placeholder="Description"></textarea>
+    <textarea id="c_syllabus" placeholder="Syllabus"></textarea>
+    <input id="c_teacherId" placeholder="Teacher ID (optional)"/>
+    <button onclick="createCourse()">Create</button>
+
+    <input id="u_id" placeholder="Course ID"/>
+    <button onclick="deleteCourse()">Delete</button>
+  </div>
+
+  <div class="card">
+    <h2>Assign</h2>
+    <input id="a_courseId" placeholder="Course ID"/>
+    <input id="a_teacherId" placeholder="Teacher ID"/>
+    <button onclick="assignTeacher()">Assign Teacher</button>
+
+    <input id="a_studentIds" placeholder="Student IDs (comma separated)"/>
+    <button onclick="assignStudents()">Assign Students</button>
+  </div>
+
+  <div class="card">
+    <h2>Lists</h2>
+    <button onclick="loadTeachers()">Teachers</button>
+    <button onclick="loadStudents()">Students</button>
+    <button onclick="loadCourses()">Courses</button>
+    <pre id="lists"></pre>
+  </div>
+</div>
+
+<script src="./api.js"></script>
+<script>
+ensureLoggedIn();
+
+async function createTeacher() {
+  await apiPost('/api/admin/teachers', {
+    username: document.getElementById('t_email').value,
+    password: document.getElementById('t_pass').value,
+    fullName: document.getElementById('t_name').value,
+    department: document.getElementById('t_dept').value,
+    title: document.getElementById('t_title').value
+  });
+  alert('Teacher created');
+}
+
+async function createStudent() {
+  await apiPost('/api/admin/students', {
+    username: document.getElementById('s_email').value,
+    password: document.getElementById('s_pass').value,
+    fullName: document.getElementById('s_name').value,
+    rollNumber: document.getElementById('s_roll').value,
+    department: document.getElementById('s_dept').value,
+    year: Number(document.getElementById('s_year').value)
+  });
+  alert('Student created');
+}
+
+async function createCourse() {
+  await apiPost('/api/admin/courses', {
+    code: document.getElementById('c_code').value,
+    title: document.getElementById('c_title').value,
+    description: document.getElementById('c_desc').value,
+    credits: Number(document.getElementById('c_credits').value),
+    syllabus: document.getElementById('c_syllabus').value,
+    teacherId: document.getElementById('c_teacherId').value ? Number(document.getElementById('c_teacherId').value) : null
+  });
+  alert('Course created');
+}
+
+async function deleteCourse() {
+  await apiDelete(`/api/admin/courses/${document.getElementById('u_id').value}`);
+  alert('Deleted');
+}
+
+async function assignTeacher() {
+  await apiPost(`/api/admin/courses/${document.getElementById('a_courseId').value}/assign-teacher`, {
+    teacherId: Number(document.getElementById('a_teacherId').value)
+  });
+  alert('Assigned');
+}
+
+async function assignStudents() {
+  const ids = document.getElementById('a_studentIds').value.split(',').map(x => Number(x.trim())).filter(x => x);
+  await apiPost(`/api/admin/courses/${document.getElementById('a_courseId').value}/assign-students`, { studentIds: ids });
+  alert('Assigned');
+}
+
+async function loadTeachers() {
+  const data = await apiGet('/api/admin/teachers');
+  document.getElementById('lists').innerText = JSON.stringify(data, null, 2);
+}
+async function loadStudents() {
+  const data = await apiGet('/api/admin/students');
+  document.getElementById('lists').innerText = JSON.stringify(data, null, 2);
+}
+async function loadCourses() {
+  const data = await apiGet('/api/admin/courses');
+  document.getElementById('lists').innerText = JSON.stringify(data, null, 2);
+}
+</script>
+</body>
+</html>

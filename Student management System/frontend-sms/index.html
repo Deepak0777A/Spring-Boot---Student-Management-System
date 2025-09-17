@@ -1,0 +1,75 @@
+<!-- frontend/index.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SMS Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="container">
+  <h1>Student Management System</h1>
+  <div class="card">
+    <h2>Login</h2>
+    <input id="username" placeholder="Email (e.g., admin@school.com)" />
+    <input id="password" placeholder="Password" type="password" />
+    <button onclick="login()">Login</button>
+    <p id="loginMsg" class="msg"></p>
+  </div>
+
+  <div class="card">
+    <h2>Register (Student)</h2>
+    <input id="r_username" placeholder="Email" />
+    <input id="r_password" placeholder="Password" type="password" />
+    <input id="r_fullName" placeholder="Full Name" />
+    <input id="r_roll" placeholder="Roll Number" />
+    <input id="r_department" placeholder="Department" />
+    <input id="r_year" placeholder="Year (1-5)" type="number" />
+    <button onclick="registerStudent()">Register</button>
+    <p id="regMsg" class="msg"></p>
+  </div>
+</div>
+
+<script src="./api.js"></script>
+<script>
+async function login() {
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  try {
+    saveCreds(username, password);
+    const me = await apiGet('/api/auth/me');
+    if (me.role === 'ADMIN') {
+      location.href = './admin.html';
+    } else if (me.role === 'TEACHER') {
+      location.href = './teacher.html';
+    } else if (me.role === 'STUDENT') {
+      location.href = './student.html';
+    } else {
+      document.getElementById('loginMsg').innerText = 'Unknown role.';
+    }
+  } catch (e) {
+    clearCreds();
+    document.getElementById('loginMsg').innerText = 'Login failed. Check credentials.';
+  }
+}
+
+async function registerStudent() {
+  const payload = {
+    username: document.getElementById('r_username').value.trim(),
+    password: document.getElementById('r_password').value,
+    fullName: document.getElementById('r_fullName').value.trim(),
+    rollNumber: document.getElementById('r_roll').value.trim(),
+    department: document.getElementById('r_department').value.trim(),
+    year: Number(document.getElementById('r_year').value)
+  };
+  try {
+    await apiPost('/api/auth/register-student', payload, false);
+    document.getElementById('regMsg').innerText = 'Registered! Now login.';
+  } catch (e) {
+    document.getElementById('regMsg').innerText = 'Registration failed: ' + e.message;
+  }
+}
+</script>
+</body>
+</html>

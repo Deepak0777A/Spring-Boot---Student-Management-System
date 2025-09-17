@@ -1,0 +1,100 @@
+<!-- frontend/teacher.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Teacher Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div class="topbar">
+  <div>Teacher Dashboard</div>
+  <button onclick="logout()">Logout</button>
+</div>
+<div class="container">
+  <div class="card">
+    <h2>My Courses</h2>
+    <div id="courses"></div>
+  </div>
+
+  <div class="card">
+    <h2>Update Course</h2>
+    <input id="cId" placeholder="Course ID"/>
+    <input id="title" placeholder="Title"/>
+    <input id="credits" type="number" placeholder="Credits"/>
+    <textarea id="description" placeholder="Description"></textarea>
+    <textarea id="syllabus" placeholder="Syllabus"></textarea>
+    <button onclick="updateCourse()">Save</button>
+  </div>
+
+  <div class="card">
+    <h2>Assign Students</h2>
+    <input id="acId" placeholder="Course ID"/>
+    <textarea id="studentIds" placeholder="Student IDs comma separated"></textarea>
+    <button onclick="assignStudents()">Assign</button>
+  </div>
+
+  <div class="card">
+    <h2>Mark Attendance</h2>
+    <input id="atCourseId" placeholder="Course ID"/>
+    <input id="atDate" placeholder="YYYY-MM-DD"/>
+    <textarea id="atEntries" placeholder='JSON array [{"studentId":1,"status":"PRESENT"}]'></textarea>
+    <button onclick="markAttendance()">Save</button>
+  </div>
+
+  <div class="card">
+    <h2>Upload Grades</h2>
+    <input id="gCourseId" placeholder="Course ID"/>
+    <textarea id="grades" placeholder='JSON array [{"studentId":1,"score":85,"examType":"Midterm"}]'></textarea>
+    <button onclick="uploadGrades()">Upload</button>
+  </div>
+</div>
+
+<script src="./api.js"></script>
+<script>
+ensureLoggedIn();
+
+async function loadCourses() {
+  const courses = await apiGet('/api/teacher/courses');
+  document.getElementById('courses').innerText = JSON.stringify(courses, null, 2);
+}
+
+async function updateCourse() {
+  const id = document.getElementById('cId').value;
+  const payload = {
+    title: document.getElementById('title').value,
+    description: document.getElementById('description').value,
+    credits: Number(document.getElementById('credits').value),
+    syllabus: document.getElementById('syllabus').value
+  };
+  await apiPut(`/api/teacher/courses/${id}`, payload);
+  await loadCourses();
+}
+
+async function assignStudents() {
+  const id = document.getElementById('acId').value;
+  const ids = document.getElementById('studentIds').value.split(',').map(x => Number(x.trim())).filter(x => x);
+  await apiPost(`/api/teacher/courses/${id}/assign-students`, ids);
+  alert('Assigned');
+}
+
+async function markAttendance() {
+  const id = document.getElementById('atCourseId').value;
+  const date = document.getElementById('atDate').value;
+  const entries = JSON.parse(document.getElementById('atEntries').value);
+  await apiPost(`/api/teacher/courses/${id}/attendance`, { date, entries });
+  alert('Saved');
+}
+
+async function uploadGrades() {
+  const id = document.getElementById('gCourseId').value;
+  const grades = JSON.parse(document.getElementById('grades').value);
+  await apiPost(`/api/teacher/courses/${id}/grades`, { grades });
+  alert('Uploaded');
+}
+
+loadCourses();
+</script>
+</body>
+</html>
